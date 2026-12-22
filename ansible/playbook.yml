@@ -1,0 +1,40 @@
+- name: Configure Monitoring (Prometheus & Node Exporter)
+  hosts: local
+  become: yes
+  vars_files:
+    - vars.yml
+
+  tasks:
+    - name: Render Prometheus config
+      template:
+        src: templates/prometheus.yml.j2
+        dest: /etc/prometheus/prometheus.yml
+        mode: '0644'
+        validate: '/usr/local/bin/promtool check config %s'
+      notify: Restart Prometheus
+
+    - name: Render Prometheus alert rules
+      template:
+        src: templates/alerts.yml.j2
+        dest: /etc/prometheus/alerts.yml
+        mode: '0644'
+        validate: '/usr/local/bin/promtool check rules %s'
+      notify: Restart Prometheus
+
+    - name: Ensure node_exporter is running and enabled
+      systemd:
+        name: node_exporter
+        state: started
+        enabled: yes
+
+    - name: Ensure prometheus is running and enabled
+      systemd:
+        name: prometheus
+        state: started
+        enabled: yes
+
+  handlers:
+    - name: Restart Prometheus
+      systemd:
+        name: prometheus
+        state: restarted
