@@ -28,11 +28,25 @@ public class App {
         server.createContext("/multiply", ex -> calc(ex, "multiply"));
         server.createContext("/divide", ex -> calc(ex, "divide"));
         server.createContext("/metrics", App::metrics);
-        // TODO (R1): add the /score endpoint with your personal formula
+        server.createContext("/score", App::score);
 
         server.start();
         System.out.println("ShopCalc running on port 8080");
     }
+
+    private static void score(HttpExchange ex) throws IOException {
+     try {
+         Map<String, String> q = query(ex.getRequestURI().getRawQuery());
+         String rawX = q.get("x");
+         if (rawX == null || rawX.isEmpty()) {
+             throw new IllegalArgumentException("Missing x parameter");
+         }
+         int x = Integer.parseInt(rawX);
+         send(ex, "/score", 200, CALC.score(x) + "\n");
+     } catch (RuntimeException e) {
+         send(ex, "/score", 400, "Error: " + e.getMessage() + "\n");
+     }
+ }
 
     private static void calc(HttpExchange ex, String op) throws IOException {
         String path = "/" + op;
